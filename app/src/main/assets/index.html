@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LevelUp Life — Misi 75</title>
+<style>
+@font-face{font-family:'PS2P';src:url(fonts/ps2p.woff2) format('woff2');font-display:swap}
+@font-face{font-family:'VT';src:url(fonts/vt323.woff2) format('woff2');font-display:swap}
+:root{
+  --bg:#1b1f2e;--panel:#262c40;--panel2:#2f3650;--edge:#0f1220;--hi:#3d4566;
+  --txt:#f2ead3;--dim:#a9a38f;--gold:#f5c542;--red:#e5534b;--grn:#5fbf5a;
+  --blu:#4fa3e0;--pur:#b07ad8;--org:#f08a3c;--cyan:#5fd3c7;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--txt);font-family:'VT',monospace;font-size:21px;line-height:1.15}
+body{min-height:100vh;background-image:radial-gradient(#ffffff08 1px,transparent 1px);background-size:8px 8px}
+.wrap{max-width:560px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 12px calc(100px + env(safe-area-inset-bottom))}
+.px,h1,h2,h3{font-family:'PS2P',monospace;font-weight:normal}
+h1{font-size:13px;color:var(--gold);text-shadow:2px 2px 0 var(--edge)}
+h2{font-size:10px;color:var(--gold);margin-bottom:10px;text-shadow:1px 1px 0 var(--edge);line-height:1.4}
+h3{font-size:8px;color:var(--dim);margin:12px 0 6px;line-height:1.4}
+.box{background:var(--panel);border:3px solid var(--edge);box-shadow:inset 0 0 0 3px var(--hi),4px 4px 0 var(--edge);padding:14px;margin-bottom:14px}
+.row{display:flex;gap:10px;align-items:center}.between{justify-content:space-between}.wrapf{flex-wrap:wrap}
+.muted{color:var(--dim)}.small{font-size:17px}.tiny{font-size:15px}
+.top{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px;gap:8px}
+.lv{font-family:'PS2P';font-size:8px;background:var(--edge);padding:6px 8px;color:var(--cyan);border:2px solid var(--hi);white-space:nowrap}
+.bar{height:14px;background:var(--edge);border:2px solid var(--edge);position:relative;margin:4px 0 8px}
+.bar>i{display:block;height:100%;background:var(--c,var(--grn));box-shadow:inset 0 -3px 0 #0003;transition:width .3s}
+.bar>span{position:absolute;inset:0;font-size:14px;line-height:10px;text-align:center;color:#fff;text-shadow:1px 1px 0 #000}
+.btn{font-family:'PS2P';font-size:9px;background:var(--gold);color:var(--edge);border:3px solid var(--edge);box-shadow:inset -3px -3px 0 #0003,3px 3px 0 var(--edge);padding:11px 10px;cursor:pointer;width:100%;line-height:1.3}
+.btn:active{transform:translate(2px,2px);box-shadow:inset -3px -3px 0 #0003,1px 1px 0 var(--edge)}
+.btn.alt{background:var(--panel2);color:var(--txt)}.btn.sm{width:auto;font-size:8px;padding:8px 9px}
+.btn.red{background:var(--red);color:#fff}
+label{display:block;font-size:18px;color:var(--dim);margin:8px 0 3px}
+input,select,textarea{width:100%;font-family:'VT';font-size:22px;background:var(--edge);color:var(--txt);border:2px solid var(--hi);padding:6px 8px;border-radius:0}
+input[type=range]{padding:0;height:30px;accent-color:var(--gold);background:none;border:0}
+input[type=checkbox]{width:24px;height:24px;flex:none;accent-color:var(--gold)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--edge);border-top:3px solid var(--hi);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{display:flex;max-width:560px;width:100%}
+nav button{flex:1;background:none;border:0;color:var(--dim);font-family:'PS2P';font-size:7px;padding:10px 2px 12px;cursor:pointer}
+nav button .ic{display:block;font-size:22px;margin-bottom:4px;font-family:'VT'}
+nav button.on{color:var(--gold);background:var(--panel)}
+.hide{display:none!important}
+.kv{display:flex;justify-content:space-between;gap:10px;border-bottom:2px dashed var(--hi);padding:6px 0}.kv:last-child{border:0}
+.kv b{text-align:right}
+.chk{display:flex;gap:10px;align-items:center;background:var(--panel2);border:2px solid var(--edge);padding:10px;margin-bottom:7px;cursor:pointer;user-select:none}
+.chk .bx{width:26px;height:26px;flex:none;border:3px solid var(--edge);background:var(--bg);display:grid;place-items:center;font-family:'PS2P';font-size:11px;color:var(--grn)}
+.chk.done{opacity:.6}.chk.done .t{text-decoration:line-through}
+.chk .t{font-size:21px}.chk .d{font-size:16px;color:var(--dim)}
+.chk .go{margin-left:auto;font-family:'PS2P';font-size:9px;color:var(--gold);flex:none;padding:6px}
+.tag{font-family:'PS2P';font-size:7px;padding:4px 5px;border:2px solid var(--edge);color:var(--edge);display:inline-block}
+.stat{background:var(--panel2);border:2px solid var(--edge);padding:8px;text-align:center}
+.stat .v{font-size:28px;line-height:1}.stat .l{font-size:14px;color:var(--dim)}
+.note{font-size:16px;color:var(--dim);border-left:3px solid var(--hi);padding-left:8px;margin-top:8px}
+.warn{color:var(--org);border-color:var(--org)}
+.alert{background:#4a1f2a;border:3px solid var(--red);padding:12px;margin:10px 0}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);z-index:20;background:var(--panel);border:3px solid var(--gold);box-shadow:4px 4px 0 var(--edge);padding:12px 16px;text-align:center;min-width:240px;max-width:90vw}
+.modal{position:fixed;inset:0;background:#000c;z-index:10;overflow:auto;padding:calc(16px + env(safe-area-inset-top)) 12px 24px}
+.modal .box{max-width:540px;margin:0 auto}
+.ex{background:var(--panel2);border:2px solid var(--edge);padding:10px;margin-bottom:8px}
+.ex .nm{font-size:22px}.ex .st{color:var(--gold);font-size:19px}
+.ex .hw{font-size:17px;margin-top:4px}.ex .hn{font-size:16px;color:var(--cyan);margin-top:4px}
+.sets{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.sets button{width:40px;height:34px;background:var(--bg);border:2px solid var(--hi);color:var(--dim);font-family:'PS2P';font-size:9px}
+.sets button.on{background:var(--grn);color:var(--edge);border-color:var(--edge)}
+.mode{font-family:'PS2P';font-size:7px;padding:5px 6px;border:2px solid var(--edge);color:var(--edge);display:inline-block}
+.big{font-family:'PS2P';font-size:20px}
+.water{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0}
+.water i{width:22px;height:28px;border:2px solid var(--hi);background:var(--bg);display:block;position:relative}
+.water i.f{background:linear-gradient(#7fc4f0,#3b7dd8);border-color:var(--edge)}
+.seg{display:flex;border:2px solid var(--edge);margin:6px 0}
+.seg button{flex:1;background:var(--panel2);color:var(--dim);border:0;border-right:2px solid var(--edge);font-family:'PS2P';font-size:8px;padding:9px 4px}
+.seg button:last-child{border-right:0}.seg button.on{background:var(--gold);color:var(--edge)}
+table{width:100%;border-collapse:collapse;font-size:18px}
+td,th{padding:5px 4px;border-bottom:2px dashed var(--hi);text-align:left;vertical-align:top}
+th{font-family:'PS2P';font-size:7px;color:var(--dim);font-weight:normal}
+td.r,th.r{text-align:right;white-space:nowrap}
+details{background:var(--panel2);border:2px solid var(--edge);margin-bottom:8px}
+summary{padding:10px;cursor:pointer;font-size:20px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'▸ ';color:var(--gold)}details[open] summary::before{content:'▾ '}
+details>div{padding:0 10px 10px}
+.pnum{font-family:'PS2P';font-size:22px;text-align:center;margin:6px 0}
+svg text{font-family:'VT'}
+canvas.ava{image-rendering:pixelated;width:56px;height:56px;background:var(--panel2);border:3px solid var(--edge);flex:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="row"><canvas class="ava" id="ava" width="16" height="16"></canvas>
+      <div><h1>MISI 75</h1><div class="small muted" id="topSub">LevelUp Life</div></div></div>
+    <span class="lv" id="topLv">LV 1</span>
+  </div>
+
+  <!-- ===== SETUP ===== -->
+  <section id="setup" class="hide">
+    <div class="box">
+      <h2>► MULAI MISI</h2>
+      <p class="small muted">Data ini dipakai untuk menghitung kebutuhan kalori dan menyusun program. Semua tersimpan hanya di HP ini.</p>
+      <label>Nama</label><input id="sName" maxlength="20" value="Ihsan">
+      <div class="grid2">
+        <div><label>Umur (tahun)</label><input id="sAge" type="number" inputmode="numeric" value="30"></div>
+        <div><label>Jenis kelamin</label><select id="sSex"><option value="m">Laki-laki</option><option value="f">Perempuan</option></select></div>
+        <div><label>Tinggi (cm)</label><input id="sH" type="number" inputmode="decimal" value="174"></div>
+        <div><label>Berat sekarang (kg)</label><input id="sW" type="number" inputmode="decimal" step="0.1" value="90"></div>
+        <div><label>Target berat (kg)</label><input id="sG" type="number" inputmode="decimal" step="0.1" value="75"></div>
+        <div><label>Lingkar pinggang (cm)</label><input id="sWaist" type="number" inputmode="decimal" placeholder="opsional"></div>
+      </div>
+      <label class="row" style="color:var(--txt);margin-top:12px"><input type="checkbox" id="sHnp" checked> Riwayat HNP lumbal (L4–L5, L5–S1)</label>
+      <div class="note">Program memakai gerakan yang ramah untuk punggung bawah. Tetap konsultasikan dengan dokter Sp.KFR atau fisioterapis sebelum mulai.</div>
+      <br><button class="btn" id="btnSetup">MULAI ▶</button>
+    </div>
+  </section>
+
+  <!-- ===== HARI INI ===== -->
+  <section id="tab-today" class="hide">
+    <div class="box">
+      <div class="row between"><div><div class="px" style="font-size:9px" id="tDate"></div><div class="small muted" id="tPhase"></div></div><span class="mode" id="tMode"></span></div>
+      <div class="bar" style="--c:var(--gold);margin-top:10px"><i id="tBar"></i><span id="tBarTxt"></span></div>
+      <div class="row between small"><span id="tStreak"></span><span class="muted" id="tXp"></span></div>
+    </div>
+    <div class="box" id="tCheck"></div>
+    <div class="box" id="tMeal"></div>
+    <div class="box">
+      <h2>► CEKLIS HARIAN</h2>
+      <div id="tList"></div>
+    </div>
+    <div class="box">
+      <div class="row between"><h2 style="margin:0">► AIR MINUM</h2><span class="small muted" id="wTxt"></span></div>
+      <div class="water" id="wGlasses"></div>
+      <div class="row"><button class="btn alt sm" id="wMinus">− 1 GELAS</button><button class="btn sm" id="wPlus" style="flex:1">+ 1 GELAS (250 ML)</button></div>
+      <div class="note" id="wNote"></div>
+    </div>
+    <div class="box">
+      <h2>► LANGKAH & CATATAN</h2>
+      <div class="grid2">
+        <div><label>Langkah hari ini</label><input id="stepIn" type="number" inputmode="numeric" placeholder="lihat di Mi Fitness/HP"></div>
+        <div><label>Target</label><input id="stepTarget" disabled></div>
+      </div>
+      <label>Catatan hari ini</label><textarea id="noteIn" rows="2" placeholder="mis. punggung agak kaku pagi hari"></textarea>
+    </div>
+  </section>
+
+  <!-- ===== LATIHAN ===== -->
+  <section id="tab-train" class="hide">
+    <div class="box">
+      <h2>► PROGRAM LATIHAN</h2>
+      <div id="trPhase"></div>
+      <h3>JADWAL MINGGUAN</h3>
+      <div id="trWeek"></div>
+      <div class="note">Hari renang bisa diganti di Profil. Kalau sesi terlewat, lanjutkan jadwal hari berikutnya — tidak perlu dobel.</div>
+    </div>
+    <div class="box">
+      <h2>► PERAWATAN PUNGGUNG HARIAN</h2>
+      <p class="small muted">McGill Big 3, sekitar 10 menit, setiap hari termasuk hari istirahat. Pola 6-4-2: 6 repetisi, istirahat, 4 repetisi, istirahat, 2 repetisi.</p><br>
+      <div id="trBack"></div>
+    </div>
+    <div class="box">
+      <h2>► SEMUA SESI</h2>
+      <div id="trAll"></div>
+    </div>
+    <div class="box">
+      <h2>► ATURAN NYERI</h2>
+      <div class="kv"><span><span class="tag" style="background:var(--grn)">0–3</span> Nyeri ringan</span><b>Latihan normal</b></div>
+      <div class="kv"><span><span class="tag" style="background:var(--org)">4–6</span> Nyeri sedang</span><b>Versi ringan</b></div>
+      <div class="kv"><span><span class="tag" style="background:var(--blu)">7+</span> atau makin menjalar</span><b>Hari pemulihan</b></div>
+      <div class="kv"><span><span class="tag" style="background:var(--red);color:#fff">!</span> Kaki lemah, baal selangkangan, gangguan BAK/BAB</span><b>Stop, ke dokter</b></div>
+      <div class="note">Nyeri yang naik sedikit saat latihan lalu kembali normal dalam 24 jam masih wajar. Kalau besoknya lebih parah, turunkan intensitas.</div>
+      <h3>HINDARI</h3>
+      <div id="trAvoid"></div>
+    </div>
+  </section>
+
+  <!-- ===== MAKAN ===== -->
+  <section id="tab-food" class="hide">
+    <div class="box">
+      <h2>► KEBUTUHAN ENERGI</h2>
+      <div class="grid3" id="fStats"></div>
+      <div id="fKv" style="margin-top:10px"></div>
+      <div class="note" id="fNote"></div>
+    </div>
+    <div class="box">
+      <h2>► POLA MAKAN</h2>
+      <div class="seg" id="fMode">
+        <button data-m="if">PUASA 16:8</button><button data-m="if14">14:10</button><button data-m="normal">3X MAKAN</button>
+      </div>
+      <div id="fWindow"></div>
+      <div class="note" id="fModeNote"></div>
+    </div>
+    <div class="box">
+      <div class="row between"><h2 style="margin:0">► MENU HARI INI</h2><span class="small muted" id="fMenuTag"></span></div>
+      <div id="fMenu" style="margin-top:10px"></div>
+    </div>
+    <div class="box">
+      <h2>► PANDUAN PORSI</h2>
+      <div class="kv"><span>🍚 Karbohidrat</span><b>1 kepalan tangan / makan</b></div>
+      <div class="kv"><span>🍗 Protein</span><b>1–2 telapak tangan / makan</b></div>
+      <div class="kv"><span>🥦 Sayur</span><b>2 genggam / makan</b></div>
+      <div class="kv"><span>🥑 Lemak/minyak</span><b>1 ruas jempol / makan</b></div>
+      <div class="note">Mengikuti prinsip <b>Isi Piringku</b> Kemenkes: separuh piring sayur dan buah, separuh lagi makanan pokok dan lauk.</div>
+    </div>
+    <div class="box">
+      <h2>► DAFTAR KALORI</h2>
+      <div id="fFoods"></div>
+      <div class="note">Angka adalah perkiraan; bisa berbeda tergantung cara masak dan ukuran porsi.</div>
+    </div>
+  </section>
+
+  <!-- ===== PROGRES ===== -->
+  <section id="tab-prog" class="hide">
+    <div class="box">
+      <h2>► UPDATE KONDISI</h2>
+      <div class="grid2">
+        <div><label>Berat (kg)</label><input id="pW" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label>Lingkar pinggang (cm)</label><input id="pWaist" type="number" inputmode="decimal" step="0.5" placeholder="opsional"></div>
+      </div>
+      <label>Tanggal</label><input id="pDate" type="date">
+      <div class="note">Timbang di pagi hari setelah buang air, sebelum makan, dengan pakaian yang sama. Cukup seminggu sekali (Senin); berat harian naik-turun karena air.</div>
+      <br><button class="btn" id="btnLog">SIMPAN UPDATE</button>
+    </div>
+    <div class="box">
+      <h2>► RINGKASAN</h2>
+      <div class="grid3" id="pStats"></div>
+      <div id="pKv" style="margin-top:10px"></div>
+    </div>
+    <div class="box">
+      <h2>► GRAFIK BERAT</h2>
+      <svg id="pChart" viewBox="0 0 320 170" width="100%"></svg>
+      <div class="small muted" id="pChartInfo"></div>
+    </div>
+    <div class="box">
+      <h2>► TARGET BERTAHAP</h2>
+      <div id="pMiles"></div>
+    </div>
+    <div class="box">
+      <h2>► NYERI 14 HARI</h2>
+      <svg id="pPain" viewBox="0 0 320 110" width="100%"></svg>
+      <div class="small muted" id="pPainInfo"></div>
+    </div>
+    <div class="box">
+      <h2>► RIWAYAT</h2>
+      <div id="pHist"></div>
+    </div>
+  </section>
+
+  <!-- ===== PROFIL ===== -->
+  <section id="tab-prof" class="hide">
+    <div class="box">
+      <h2>► PROFIL</h2>
+      <label>Nama</label><input id="fName" maxlength="20">
+      <div class="grid2">
+        <div><label>Umur</label><input id="fAge" type="number" inputmode="numeric"></div>
+        <div><label>Tinggi (cm)</label><input id="fH" type="number" inputmode="decimal"></div>
+        <div><label>Target berat (kg)</label><input id="fG" type="number" inputmode="decimal" step="0.1"></div>
+        <div><label>Hari renang</label><select id="fSwim"><option value="1">Senin</option><option value="2">Selasa</option><option value="3">Rabu</option><option value="4">Kamis</option><option value="5">Jumat</option><option value="6">Sabtu</option><option value="0">Minggu</option></select></div>
+      </div>
+      <label>Tingkat aktivitas (di luar latihan)</label>
+      <select id="fAct"><option value="1.2">Banyak duduk</option><option value="1.375">Ringan — kerja sering berdiri/jalan</option><option value="1.55">Sedang</option></select>
+      <label>Mulai program</label><input id="fStart" type="date">
+      <label class="row" style="color:var(--txt);margin-top:10px"><input type="checkbox" id="fHnp"> Riwayat HNP lumbal</label>
+    </div>
+    <div class="box">
+      <h2>► RAMADAN & JADWAL SALAT</h2>
+      <label>Kota (untuk waktu imsak & maghrib)</label>
+      <select id="fCity"></select>
+      <div class="grid2">
+        <div><label>Awal Ramadan</label><input id="fRs" type="date"></div>
+        <div><label>Akhir Ramadan</label><input id="fRe" type="date"></div>
+      </div>
+      <label>Mode Ramadan</label>
+      <select id="fRmode"><option value="auto">Otomatis sesuai tanggal</option><option value="on">Selalu aktif (mis. puasa sunah/ganti)</option><option value="off">Nonaktif</option></select>
+      <div class="note">Tanggal awal adalah perkiraan kalender Kemenag; sesuaikan setelah sidang isbat. Waktu salat dihitung offline dengan kriteria Kemenag (Subuh 20°, Isya 18°, ihtiyat 2 menit); selisih 1–2 menit dari jadwal resmi masih mungkin.</div>
+      <div id="fPray" style="margin-top:8px"></div>
+    </div>
+    <div class="box">
+      <button class="btn" id="btnSaveProf">SIMPAN PROFIL</button>
+    </div>
+    <div class="box">
+      <h2>► CADANGAN DATA</h2>
+      <p class="small muted">Data hanya ada di HP ini dan hilang bila aplikasi di-uninstall. Salin kode cadangan secara berkala (simpan di WhatsApp atau catatan).</p><br>
+      <div class="row"><button class="btn alt sm" id="btnCopy" style="flex:1">SALIN / BAGIKAN KODE</button><button class="btn alt sm" id="btnShowImp" style="flex:1">PULIHKAN</button></div>
+      <div id="impBox" class="hide" style="margin-top:10px">
+        <textarea id="impTxt" rows="4" placeholder="Tempel kode cadangan"></textarea>
+        <button class="btn sm" id="btnImp" style="margin-top:6px">PULIHKAN DATA</button>
+      </div>
+      <h3>ZONA BAHAYA</h3>
+      <button class="btn alt sm" id="btnReset" style="color:var(--red)">HAPUS SEMUA DATA</button>
+    </div>
+    <div class="box">
+      <h2>► TENTANG</h2>
+      <p class="small muted">Misi 75 bukan pengganti saran medis. Perhitungan kalori memakai rumus Mifflin-St Jeor dan hanya perkiraan. Font: Press Start 2P & VT323 (SIL Open Font License).</p>
+      <p class="tiny muted" id="ver" style="margin-top:6px"></p>
+    </div>
+  </section>
+</div>
+
+<nav id="nav" class="hide"><div>
+  <button data-go="today"><span class="ic">✓</span>HARI INI</button>
+  <button data-go="train"><span class="ic">💪</span>LATIHAN</button>
+  <button data-go="food"><span class="ic">🍽</span>MAKAN</button>
+  <button data-go="prog"><span class="ic">📈</span>PROGRES</button>
+  <button data-go="prof"><span class="ic">☺</span>PROFIL</button>
+</div></nav>
+<div id="layer"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
