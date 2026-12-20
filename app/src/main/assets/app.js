@@ -4,7 +4,7 @@
    ============================================================ */
 'use strict';
 const KEY='misi75-v1';
-const VERSION='1.0';
+const VERSION='1.1';
 const $=id=>document.getElementById(id);
 const fmt=(v,d=1)=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:d,minimumFractionDigits:d});
 const fmt0=v=>Math.round(v).toLocaleString('id-ID');
@@ -307,7 +307,7 @@ function slotKcal(mp,k,E){
 function exCard(id,d,keyPrefix){
   const e=EX[id],st=setsOf(id,d),n=setCount(st),done=(day(d).sets[keyPrefix+id]||[]);
   return`<div class="ex"><div class="row between"><div class="nm">${esc(e.n)}</div>${e.gear?`<span class="tiny muted">${esc(e.gear)}</span>`:''}</div>
-    <div class="st">${esc(st)}</div><div class="hw">${esc(e.how)}</div>${S.hnp?`<div class="hn">⚕ ${esc(e.hnp)}</div>`:''}
+    ${typeof figSVG==='function'?figSVG(id):''}<div class="st">${esc(st)}</div><div class="hw">${esc(e.how)}</div>${S.hnp?`<div class="hn">» ${esc(e.hnp)}</div>`:''}
     ${keyPrefix&&n?`<div class="sets">${Array.from({length:n},(_,i)=>`<button class="${done[i]?'on':''}" data-set="${keyPrefix+id}" data-i="${i}" data-n="${n}">${done[i]?'✓':'S'+(i+1)}</button>`).join('')}</div>`:''}</div>`;
 }
 function renderTrain(){
