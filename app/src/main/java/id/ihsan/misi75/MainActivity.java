@@ -1,6 +1,8 @@
 package id.ihsan.misi75;
 
 import android.app.Activity;
+import android.app.NotificationManager;
+import android.os.Build;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -95,6 +97,29 @@ public class MainActivity extends Activity {
 
     /** Fungsi kecil yang bisa dipanggil dari JavaScript lewat window.Android */
     private class Bridge {
+        @JavascriptInterface
+        public void setReminders(String json) {
+            ReminderReceiver.save(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public boolean notifAllowed() {
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            return nm != null && nm.areNotificationsEnabled();
+        }
+
+        @JavascriptInterface
+        public void requestNotif() {
+            if (Build.VERSION.SDK_INT >= 33) {
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7));
+            }
+        }
+
+        @JavascriptInterface
+        public void testNotif() {
+            ReminderReceiver.show(getApplicationContext(), 999, "Misi 75 siap mengingatkan 💪", "Contoh notifikasi. Pengingat akan muncul di jam yang Anda pilih.");
+        }
+
         @JavascriptInterface
         public boolean canSpeak() {
             return ttsReady;

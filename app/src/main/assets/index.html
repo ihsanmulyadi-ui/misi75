@@ -89,6 +89,10 @@ svg.fig{display:block;width:100%;max-height:190px;background:#1b1f2e;border:2px 
 canvas.ava{image-rendering:pixelated;width:56px;height:56px;background:var(--panel2);border:3px solid var(--edge);flex:none}
 .tm-go{display:block;width:100%;margin-top:8px}
 #tmr{z-index:15}
+.f3w{position:relative;margin:8px 0 6px}
+canvas.fig3d{display:block;width:100%;aspect-ratio:2/1;image-rendering:pixelated;border:2px solid var(--edge);background:#1b1f2e;touch-action:pan-y;cursor:grab}
+.f3w span{position:absolute;right:6px;bottom:4px;font-size:14px;color:var(--dim);pointer-events:none}
+.ld input{padding:4px 6px}
 .tm-label{font-family:'PS2P';font-size:13px;text-align:center;margin-top:8px;line-height:1.5}
 .tm-num{font-family:'PS2P';font-size:56px;text-align:center;margin:14px 0 10px}
 .tm-sub{text-align:center;font-size:22px;min-height:26px}
@@ -248,6 +252,10 @@ canvas.ava{image-rendering:pixelated;width:56px;height:56px;background:var(--pan
       <div class="small muted" id="pPainInfo"></div>
     </div>
     <div class="box">
+      <h2>► CATATAN BEBAN</h2>
+      <div id="pLoads"></div>
+    </div>
+    <div class="box">
       <h2>► RIWAYAT</h2>
       <div id="pHist"></div>
     </div>
@@ -283,6 +291,29 @@ canvas.ava{image-rendering:pixelated;width:56px;height:56px;background:var(--pan
       <div id="fPray" style="margin-top:8px"></div>
     </div>
     <div class="box">
+      <h2>► TIMER & ILUSTRASI</h2>
+      <div class="grid2">
+        <div><label>Istirahat antar set</label><select id="fRest"><option value="30">30 dtk</option><option value="45">45 dtk</option><option value="60">60 dtk</option><option value="90">90 dtk</option><option value="120">120 dtk</option></select></div>
+        <div><label>Istirahat punggung</label><select id="fRestBack"><option value="20">20 dtk</option><option value="30">30 dtk</option><option value="45">45 dtk</option><option value="60">60 dtk</option></select></div>
+        <div><label>Jeda antar gerakan</label><select id="fRestEx"><option value="30">30 dtk</option><option value="45">45 dtk</option><option value="60">60 dtk</option><option value="90">90 dtk</option></select></div>
+        <div><label>Tempo gerakan</label><select id="fTempo"><option value="0.75">Cepat</option><option value="1">Normal</option><option value="1.5">Pelan</option></select></div>
+      </div>
+      <label>Ilustrasi gerakan</label><select id="fFig"><option value="3d">3D (geser untuk memutar)</option><option value="2d">2D (lebih hemat baterai)</option></select>
+      <div class="note">Tempo mengatur kecepatan turun-naik tiap repetisi; lama "tahan" tetap mengikuti program. Jeda antar gerakan dipakai saat memulai sesi penuh.</div>
+    </div>
+    <div class="box">
+      <h2>► PENGINGAT</h2>
+      <label class="row" style="color:var(--txt)"><input type="checkbox" id="fRemOn"> Aktifkan pengingat</label>
+      <div id="fRemOpts">
+        <label class="row" style="color:var(--txt);margin-top:10px"><input type="checkbox" id="fRemWork"> Latihan harian</label>
+        <label>Jam pengingat latihan</label><input type="time" id="fRemWorkAt">
+        <label class="row" style="color:var(--txt);margin-top:10px"><input type="checkbox" id="fRemWater"> Minum air tiap 2 jam (09.00–19.00)</label>
+        <label class="row" style="color:var(--txt);margin-top:10px"><input type="checkbox" id="fRemWeigh"> Timbang setiap Senin 06.00</label>
+        <button class="btn alt sm" id="btnRemTest" style="margin-top:10px">COBA NOTIFIKASI</button>
+      </div>
+      <div class="note" id="fRemNote"></div>
+    </div>
+    <div class="box">
       <button class="btn" id="btnSaveProf">SIMPAN PROFIL</button>
     </div>
     <div class="box">
@@ -314,6 +345,8 @@ canvas.ava{image-rendering:pixelated;width:56px;height:56px;background:var(--pan
 <div id="layer"></div>
 <script src="data.js"></script>
 <script src="figures.js"></script>
+<script src="three.min.js"></script>
+<script src="fig3d.js"></script>
 <script src="app.js"></script>
 <script src="timer.js"></script>
 </body>

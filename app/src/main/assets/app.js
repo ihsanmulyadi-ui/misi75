@@ -4,7 +4,7 @@
    ============================================================ */
 'use strict';
 const KEY='misi75-v1';
-const VERSION='1.1';
+const VERSION='1.2';
 const $=id=>document.getElementById(id);
 const fmt=(v,d=1)=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:d,minimumFractionDigits:d});
 const fmt0=v=>Math.round(v).toLocaleString('id-ID');
@@ -234,7 +234,7 @@ function renderCheckCard(){
   const x=day(),c=x.check,el=$('tCheck');
   if(!c){
     el.innerHTML=`<h2>► CEK KONDISI HARI INI</h2>
-      <p class="small muted">Seberapa nyeri punggung atau kaki Anda sekarang?</p>
+      <p class="small muted">Seberapa nyeri punggung atau kaki Anda sekarang?</p>${(()=>{const y=S.days[addDays(today(),-1)];return y&&y.post&&y.post.flag?`<div class="note warn">Kemarin nyeri naik setelah latihan (${y.post.pre===null?'?':y.post.pre} → ${y.post.pain}). Bila pagi ini masih lebih tinggi dari kemarin pagi, latihan otomatis versi ringan.</div>`:''})()}
       <div class="pnum" id="painV">2</div>
       <input type="range" id="painR" min="0" max="10" value="2">
       <div class="row between tiny muted"><span>0 tidak nyeri</span><span>10 sangat nyeri</span></div><br>
@@ -257,7 +257,7 @@ function renderCheckCard(){
       ?'Baal di selangkangan atau gangguan BAK/BAB bisa menandakan tekanan saraf yang serius. <b>Segera ke IGD atau dokter hari ini.</b>'
       :'Kaki yang terasa lemah perlu diperiksa dokter saraf/ortopedi secepatnya sebelum berlatih lagi.'}</p></div>`;
   }else{
-    const msg={normal:'Lanjutkan program sesuai jadwal.',light:'Nyeri sedang: latihan diganti versi ringan. Streak tetap jalan.',rest:'Fokus pulih hari ini: istirahat, napas, jalan pelan bila nyaman.'}[c.mode];
+    const msg={normal:'Lanjutkan program sesuai jadwal.',light:c.from==='post'?'Nyeri belum turun sejak latihan kemarin: hari ini versi ringan. Streak tetap jalan.':'Nyeri sedang: latihan diganti versi ringan. Streak tetap jalan.',rest:'Fokus pulih hari ini: istirahat, napas, jalan pelan bila nyaman.'}[c.mode];
     body=`<p class="small">${msg}</p>`;
   }
   el.innerHTML=`<div class="row between"><h2 style="margin:0">► KONDISI</h2><span class="mode" style="background:${M[1]}">${M[0]}</span></div>
@@ -272,7 +272,10 @@ function submitCheck(){
   else if(p>=7||f.includes('spread'))mode='rest';
   else if(p>=4)mode='light';
   if(!S.hnp&&mode==='light'&&p<5)mode='normal';
-  day().check={pain:p,flags:f,mode,at:Date.now()};
+  // nyeri naik setelah latihan kemarin dan belum turun -> versi ringan
+  const y=S.days[addDays(today(),-1)];let from='';
+  if(mode==='normal'&&y&&y.post&&y.post.flag&&p>(y.check?y.check.pain:(y.post.pre===null?0:y.post.pre))){mode='light';from='post'}
+  day().check={pain:p,flags:f,mode,at:Date.now(),from};
   save();renderAll();
   if(mode!=='stop')toast('KONDISI TERCATAT',{normal:'Latihan normal',light:'Latihan versi ringan',rest:'Hari pemulihan'}[mode]);
 }
@@ -307,10 +310,50 @@ function slotKcal(mp,k,E){
 function exCard(id,d,keyPrefix){
   const e=EX[id],st=setsOf(id,d),n=setCount(st),done=(day(d).sets[keyPrefix+id]||[]);
   return`<div class="ex"><div class="row between"><div class="nm">${esc(e.n)}</div>${e.gear?`<span class="tiny muted">${esc(e.gear)}</span>`:''}</div>
-    ${typeof figSVG==='function'?figSVG(id):''}<div class="st">${esc(st)}</div><div class="hw">${esc(e.how)}</div>${S.hnp?`<div class="hn">» ${esc(e.hnp)}</div>`:''}
+    ${typeof figHTML==='function'?figHTML(id):figSVG(id)}<div class="st">${esc(st)}</div><div class="hw">${esc(e.how)}</div>${S.hnp?`<div class="hn">» ${esc(e.hnp)}</div>`:''}
     ${n?`<button class="btn sm tm-go" data-timer="${id}" data-dose="${esc(st)}" data-key="${keyPrefix}">▶ TIMER PANDUAN</button>`:''}
-    ${keyPrefix&&n?`<div class="sets">${Array.from({length:n},(_,i)=>`<button class="${done[i]?'on':''}" data-set="${keyPrefix+id}" data-i="${i}" data-n="${n}">${done[i]?'✓':'S'+(i+1)}</button>`).join('')}</div>`:''}</div>`;
+    ${keyPrefix&&n?`<div class="sets">${Array.from({length:n},(_,i)=>`<button class="${done[i]?'on':''}" data-set="${keyPrefix+id}" data-i="${i}" data-n="${n}">${done[i]?'✓':'S'+(i+1)}</button>`).join('')}</div>`:''}
+    ${keyPrefix&&isLoadEx(id)?loadRow(id,st):''}</div>`;
 }
+/* ---------- catatan beban dumbel ---------- */
+function isLoadEx(id){return!!(EX[id].gear&&/Dumbel/.test(EX[id].gear))}
+function loads(id){return(S.loads[id]||[]).slice().sort((a,b)=>a.d<b.d?-1:1)}
+function topReps(dose){const m=/x\s*(\d+)(?:-(\d+))?/.exec(dose||'');return m?+(m[2]||m[1]):0}
+function loadSuggest(id,dose){
+  const L=loads(id).filter(x=>x.kg>0),top=topReps(dose);if(!L.length)return'';
+  const last=L[L.length-1],pd=S.days[last.d];
+  if(pd&&pd.post&&pd.post.flag)return'Nyeri naik setelah sesi terakhir: pakai beban yang sama dulu.';
+  const two=L.slice(-2);
+  if(top&&two.length===2&&two[0].kg===two[1].kg&&two.every(x=>x.reps>=top)&&!two.some(x=>S.days[x.d]&&S.days[x.d].post&&S.days[x.d].post.flag)){
+    const nk=Math.max(last.kg+0.5,Math.ceil(last.kg*1.1*2)/2);
+    return'Siap naik ±10%: coba '+fmt(nk)+' kg (2 sesi terakhir mencapai '+top+' rep tanpa nyeri bertambah).';
+  }
+  return'';
+}
+function loadRow(id,dose){
+  const L=loads(id),last=L[L.length-1],td=L.find(x=>x.d===today()),sug=loadSuggest(id,dose);
+  return`<div class="ld" data-ld="${id}"><div class="row" style="margin-top:8px">
+    <input class="ldkg" type="number" inputmode="decimal" step="0.5" min="0" placeholder="kg" value="${td?td.kg:''}" style="width:80px">
+    <span class="small">kg ×</span><input class="ldrep" type="number" inputmode="numeric" min="1" placeholder="rep" value="${td?td.reps:''}" style="width:70px">
+    <button class="btn sm" data-ldsave="${id}" data-dose="${esc(dose)}" style="flex:1">CATAT BEBAN</button></div>
+    <div class="tiny muted ldinfo">${last?'Terakhir: '+fmt(last.kg)+' kg × '+last.reps+' rep ('+shortDate(last.d)+')':'Belum ada catatan beban. Isi berat dumbel dan rep terbanyak per set.'}</div>
+    ${sug?`<div class="tiny" style="color:var(--grn)">${esc(sug)}</div>`:''}</div>`;
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest&&e.target.closest('[data-ldsave]');if(!b)return;
+  const box=b.closest('.ld'),id=b.dataset.ldsave,kg=num(box.querySelector('.ldkg').value),reps=Math.round(num(box.querySelector('.ldrep').value));
+  if(kg<0||kg>100||reps<1||reps>60){toast('CEK ANGKA','Beban 0–100 kg, rep 1–60');return}
+  S.loads[id]=(S.loads[id]||[]).filter(x=>x.d!==today());S.loads[id].push({d:today(),kg,reps});save();
+  box.querySelector('.ldinfo').textContent='Tercatat hari ini: '+fmt(kg)+' kg × '+reps+' rep';
+  const sug=loadSuggest(id,b.dataset.dose);toast('BEBAN TERCATAT',sug||EX[id].n);
+});
+function renderLoads(){
+  const ids=Object.keys(EX).filter(isLoadEx).filter(id=>loads(id).length);
+  $('pLoads').innerHTML=ids.length?`<table><tr><th>GERAKAN</th><th class="r">TERAKHIR</th><th class="r">TERBERAT</th></tr>${ids.map(id=>{const L=loads(id),l=L[L.length-1],best=L.reduce((a,x)=>x.kg>a.kg?x:a,L[0]);
+    return`<tr><td>${esc(EX[id].n)}<br><span class="tiny muted">${shortDate(l.d)}</span></td><td class="r">${fmt(l.kg)} kg × ${l.reps}</td><td class="r">${fmt(best.kg)} kg</td></tr>`}).join('')}</table>`
+    :'<p class="small muted">Belum ada catatan. Catat beban di kartu gerakan saat membuka sesi latihan hari ini.</p>';
+}
+
 function renderTrain(){
   const d=today(),ph=phase(d),plan=weekPlan(),todayDow=parseD(d).getDay();
   $('trPhase').innerHTML=PHASES.map((p,i)=>`<div class="kv"><span>${i+1===ph.n?'▶ ':''}<b style="color:${i+1===ph.n?'var(--gold)':'var(--txt)'}">${p.n}</b><br><span class="tiny muted">${p.weeks} · ${p.d}</span></span></div>`).join('')+
@@ -333,23 +376,28 @@ function openSession(){
   const tips={strength:'Istirahat 60–90 detik antar set. Gerakan pelan dan terkontrol; berhenti bila nyeri menjalar.',cardio:'Pemanasan 5 menit jalan pelan, pendinginan 5 menit. Intensitas: masih bisa mengobrol.',swim:'Minimal 1x seminggu. Kalau kolam tidak memungkinkan hari ini, pindahkan ke hari lain dan ganti dengan jalan 30 menit.',light:'Tujuannya tetap bergerak tanpa memperparah nyeri.',rest:'Istirahat total terlalu lama justru membuat punggung kaku; tetap bergerak ringan.'}[s.type];
   openModal(`<div class="row between"><h2 style="margin:0">► ${esc(s.n.toUpperCase())}</h2><button class="btn alt sm" id="mClose">✕</button></div>
     <p class="small muted" style="margin:6px 0 10px">${s.dur} · ${PHASES[phase(d).n-1].n}${isRamadan(d)?' · versi Ramadan':''}</p>
+    <button class="btn" id="mRun" style="margin-bottom:12px">▶ MULAI SESI PENUH · TIMER</button>
     ${list.map(id=>exCard(id,d,pre)).join('')}
     <div class="note">${tips}</div><br>
     <button class="btn" id="mDone">${day(d).checks.workout?'SUDAH SELESAI ✓':'TANDAI SESI SELESAI'}</button>`);
   bindModal('workout',key,list,pre);
+  $('mRun').onclick=()=>TIMER.openSession(list,pre,s.n,askPostPain);
 }
 function openBack(){
   const d=today(),pre='back:';
   openModal(`<div class="row between"><h2 style="margin:0">► PERAWATAN PUNGGUNG</h2><button class="btn alt sm" id="mClose">✕</button></div>
     <p class="small muted" style="margin:6px 0 10px">McGill Big 3 · lakukan pelan, napas normal, tanpa nyeri</p>
+    <button class="btn" id="mRun" style="margin-bottom:12px">▶ MULAI SEMUA · TIMER</button>
     ${BACK_CARE.map(id=>exCard(id,d,pre)).join('')}
     <div class="note">Gerakan ini melatih otot penstabil tulang belakang tanpa menekuk punggung berulang kali. Aman dilakukan setiap hari.</div><br>
     <button class="btn" id="mDone">${day(d).checks.back?'SUDAH SELESAI ✓':'TANDAI SELESAI'}</button>`);
   bindModal('back',null,BACK_CARE,pre);
+  $('mRun').onclick=()=>TIMER.openSession(BACK_CARE,pre,'Perawatan punggung');
 }
 function bindModal(ckId,key,list,pre){
   $('mClose').onclick=closeModal;
-  $('mDone').onclick=()=>{day().checks[ckId]=true;save();closeModal();toast('+'+(ckId==='workout'?30:15)+' XP','Mantap, satu langkah lebih dekat ke target!')};
+  $('mDone').onclick=()=>{const was=day().checks[ckId];day().checks[ckId]=true;save();closeModal();toast('+'+(ckId==='workout'?30:15)+' XP','Mantap, satu langkah lebih dekat ke target!');
+    if(ckId==='workout'&&!was&&!day().post&&SESSIONS[key]&&['strength','cardio','swim','light'].includes(SESSIONS[key].type))setTimeout(askPostPain,400)};
   document.querySelectorAll('[data-set]').forEach(b=>b.onclick=()=>{
     const k=b.dataset.set,i=+b.dataset.i,n=+b.dataset.n,x=day();
     x.sets[k]=x.sets[k]||Array(n).fill(false);x.sets[k][i]=!x.sets[k][i];
@@ -359,6 +407,38 @@ function bindModal(ckId,key,list,pre){
     if(all&&!x.checks[ckId]){x.checks[ckId]=true;$('mDone').textContent='SUDAH SELESAI ✓';toast('SESI SELESAI ✦','Semua set tuntas')}
     save();
   });
+}
+/* ---------- cek nyeri setelah latihan ---------- */
+function askPostPain(){
+  const x=day(),pre=x.check?x.check.pain:null,v0=pre===null?2:pre;
+  const colr=v=>v>=7?'var(--red)':v>=4?'var(--org)':'var(--grn)';
+  openModal(`<h2>► NYERI SETELAH LATIHAN</h2>
+    <p class="small muted">Seberapa nyeri punggung atau kaki sekarang?${pre!==null?' Pagi tadi: '+pre+'/10.':''}</p>
+    <div class="pnum" id="ppV" style="color:${colr(v0)}">${v0}</div>
+    <input type="range" id="ppR" min="0" max="10" value="${v0}">
+    <div class="row between tiny muted"><span>0 tidak nyeri</span><span>10 sangat nyeri</span></div><br>
+    <label class="chk" style="cursor:pointer"><input type="checkbox" id="ppSpread"><span class="small" style="color:var(--txt)">Nyeri atau kesemutan yang menjalar ke kaki muncul/bertambah</span></label><br>
+    <div class="row"><button class="btn alt" id="ppSkip">LEWATI</button><button class="btn" id="ppSave">SIMPAN</button></div>`);
+  $('ppR').oninput=e=>{$('ppV').textContent=e.target.value;$('ppV').style.color=colr(+e.target.value)};
+  $('ppSkip').onclick=closeModal;
+  $('ppSave').onclick=()=>{
+    const p=+$('ppR').value,spread=$('ppSpread').checked,delta=pre===null?0:p-pre;
+    const flag=spread||p>=7||delta>=2;
+    x.post={pain:p,pre,delta,spread,flag,at:Date.now()};save();
+    if(spread||p>=7){
+      openModal(`<h2 style="color:var(--org)">► ISTIRAHATKAN PUNGGUNG</h2>
+        <p>Nyeri ${p}/10${spread?' dan menjalar ke kaki':''} setelah latihan. Untuk hari ini:</p>
+        <div class="kv"><span>Berbaring dengan bantal di bawah lutut, napas diafragma 5 menit</span></div>
+        <div class="kv"><span>Jalan pelan sebentar tiap 1–2 jam, hindari duduk lama</span></div>
+        <div class="kv"><span>Besok pagi isi cek kondisi; latihan akan disesuaikan otomatis</span></div>
+        <div class="alert small">Kaki terasa lemah, baal di selangkangan/bokong, atau sulit menahan BAK/BAB: segera ke dokter.</div>
+        <button class="btn" id="ppOk">MENGERTI</button>`);
+      $('ppOk').onclick=closeModal;
+    }else{
+      closeModal();
+      toast(delta>=2?'NYERI NAIK '+delta+' POIN':'NYERI TERCATAT',delta>=2?'Besok pagi dicek lagi; bila belum turun, latihan otomatis versi ringan':'Aman, lanjutkan program');
+    }
+  };
 }
 function openWeigh(){go('prog');setTimeout(()=>$('pW').focus(),200)}
 
@@ -447,6 +527,7 @@ function renderProg(){
     return`<tr><td>${shortDate(r.d)} ${r.d.slice(0,4)}</td><td class="r">${fmt(r.w)} kg</td><td class="r">${wa?fmt(wa.cm)+' cm':'—'}</td><td class="r"><button class="btn alt sm" data-delw="${r.d}" style="color:var(--red);padding:4px 7px">✕</button></td></tr>`}).join('')}</table>`:'<p class="small muted">Belum ada catatan.</p>';
   document.querySelectorAll('[data-delw]').forEach(bt=>bt.onclick=()=>{const d=bt.dataset.delw;if(S.weights.length<=1){toast('TIDAK BISA','Minimal satu catatan berat');return}
     S.weights=S.weights.filter(x=>x.d!==d);S.waist=S.waist.filter(x=>x.d!==d);save();renderAll();toast('DIHAPUS',shortDate(d))});
+  renderLoads();
 }
 function drawWeightChart(w,goal,rate){
   const pts=w.slice(-40);
@@ -491,6 +572,12 @@ function renderProf(){
   $('fPray').innerHTML=`<h3>HARI INI · ${(CITIES[S.city]||CITIES.bandung).n.toUpperCase()}</h3>`+
     [['Imsak',pt.imsak],['Subuh',pt.subuh],['Dzuhur',pt.dzuhur],['Ashar',pt.ashar],['Maghrib',pt.maghrib],['Isya',pt.isya]].map(([a,b])=>`<div class="kv"><span>${a}</span><b>${hm(b)}</b></div>`).join('')+
     `<h3>1 RAMADAN (${shortDate(S.ram.start).toUpperCase()} ${S.ram.start.slice(0,4)})</h3><div class="kv"><span>Imsak · Maghrib</span><b>${hm(pr.imsak)} · ${hm(pr.maghrib)}</b></div>`;
+  const tc=Object.assign({},TIMER.DEF,S.timer);
+  $('fRest').value=String(tc.rest);$('fRestBack').value=String(tc.restBack);$('fRestEx').value=String(tc.restEx);$('fTempo').value=String(tc.tempo);
+  $('fFig').value=S.fig3d===false?'2d':'3d';
+  const r=S.remind;$('fRemOn').checked=r.on;$('fRemWork').checked=r.work;$('fRemWorkAt').value=r.workAt;$('fRemWater').checked=r.water;$('fRemWeigh').checked=r.weigh;
+  $('fRemOpts').style.opacity=r.on?1:.5;
+  remNote();
   $('ver').textContent='Versi '+VERSION+' · data tersimpan offline';
 }
 function saveProf(){
@@ -504,7 +591,37 @@ function saveProf(){
   S.city=$('fCity').value;
   if($('fRs').value&&$('fRe').value&&$('fRs').value<=$('fRe').value){S.ram.start=$('fRs').value;S.ram.end=$('fRe').value}
   S.ram.mode=$('fRmode').value;
-  save();renderAll();toast('PROFIL DISIMPAN','');
+  S.timer={rest:+$('fRest').value,restBack:+$('fRestBack').value,restStretch:15,restEx:+$('fRestEx').value,tempo:+$('fTempo').value};
+  S.fig3d=$('fFig').value==='3d';
+  const wasOn=S.remind.on;
+  S.remind={on:$('fRemOn').checked,work:$('fRemWork').checked,workAt:$('fRemWorkAt').value||'16:30',water:$('fRemWater').checked,weigh:$('fRemWeigh').checked};
+  if(S.remind.on&&!wasOn)try{bridge&&bridge.requestNotif&&bridge.requestNotif()}catch(e){}
+  save();syncReminders();renderAll();toast('PROFIL DISIMPAN','');
+}
+
+/* ---------- pengingat (notifikasi Android) ---------- */
+function reminderList(){
+  const r=S.remind,list=[];if(!r.on)return list;
+  const plan=weekPlan(),[h,m]=(r.workAt||'16:30').split(':').map(Number);
+  if(r.work)[0,1,2,3,4,5,6].forEach(dw=>{const s=SESSIONS[plan[dw]];
+    list.push({id:100+dw,h,m,days:[dw],title:'Waktunya latihan '+s.ic,text:'Hari ini: '+s.n+' ('+s.dur+') + perawatan punggung. Isi cek kondisi dulu.'})});
+  if(r.water){
+    const skip=S.ram.mode==='on'?['2000-01-01','2999-12-31']:S.ram.mode==='auto'?[S.ram.start,S.ram.end]:null;
+    [9,11,13,15,17,19].forEach((hh,i)=>list.push({id:200+i,h:hh,m:0,days:[0,1,2,3,4,5,6],title:'Minum air 💧',text:'Satu gelas dulu. Target hari ini '+waterTarget()+' gelas.',skipFrom:skip?skip[0]:'',skipTo:skip?skip[1]:''}));
+  }
+  if(r.weigh)list.push({id:300,h:6,m:0,days:[1],title:'Timbang hari ini ⚖',text:'Setelah buang air, sebelum makan. Catat di tab PROGRES.'});
+  return list;
+}
+function syncReminders(){
+  try{if(bridge&&bridge.setReminders){bridge.setReminders(JSON.stringify(reminderList()));return true}}catch(e){}
+  return false;
+}
+function remNote(){
+  let t='';
+  if(!(bridge&&bridge.setReminders))t='Pengingat hanya berjalan di aplikasi Android (APK), tidak di versi web.';
+  else if(S.remind.on&&bridge.notifAllowed&&!bridge.notifAllowed())t='Izin notifikasi belum diberikan. Simpan profil lagi untuk meminta izin, atau izinkan di Setelan HP → Aplikasi → Misi 75 → Notifikasi.';
+  else t='Pengingat minum otomatis berhenti selama Ramadan. Notifikasi bisa terlambat beberapa menit bila HP dalam mode hemat baterai.';
+  $('fRemNote').textContent=t;
 }
 
 /* ---------- avatar ---------- */
@@ -547,6 +664,8 @@ $('noteIn').onchange=e=>{day().note=e.target.value.slice(0,500);save()};
 document.querySelectorAll('#fMode button').forEach(b=>b.onclick=()=>{if(isRamadan())return;S.food.mode=b.dataset.m;save();renderAll()});
 $('btnLog').onclick=logWeight;
 $('btnSaveProf').onclick=saveProf;
+$('fRemOn').onchange=e=>{$('fRemOpts').style.opacity=e.target.checked?1:.5};
+$('btnRemTest').onclick=()=>{try{if(bridge&&bridge.testNotif){bridge.requestNotif&&bridge.requestNotif();bridge.testNotif();return}}catch(e){}toast('HANYA DI APK','Notifikasi berjalan di aplikasi Android')};
 
 /* ---------- cadangan ---------- */
 const bridge=window.Android;
@@ -592,6 +711,8 @@ function migrate(d){
   d.days=d.days||{};d.weights=d.weights||[];d.waist=d.waist||[];
   d.food=d.food||{mode:'if',start:'11:00'};d.ram=d.ram||{mode:'auto',start:RAMADAN_EST[0].start,end:RAMADAN_EST[0].end};
   d.city=d.city||'bandung';d.swimDay=d.swimDay===undefined?6:d.swimDay;d.hnp=d.hnp!==false;
+  d.timer=d.timer||{};d.loads=d.loads||{};if(d.fig3d===undefined)d.fig3d=true;
+  d.remind=Object.assign({on:false,work:true,workAt:'16:30',water:true,weigh:true},d.remind||{});
   return d;
 }
 
@@ -607,4 +728,4 @@ setInterval(()=>{if(S&&tab==='today'&&!modalOpen()&&document.activeElement.tagNa
 
 /* ---------- mulai ---------- */
 S=load();
-if(S){S=migrate(S);$('nav').classList.remove('hide');renderAll();go('today')}else showSetup();
+if(S){S=migrate(S);$('nav').classList.remove('hide');renderAll();go('today');syncReminders()}else showSetup();
