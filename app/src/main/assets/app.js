@@ -4,7 +4,7 @@
    ============================================================ */
 'use strict';
 const KEY='misi75-v1';
-const VERSION='1.2';
+const VERSION='1.3';
 const $=id=>document.getElementById(id);
 const fmt=(v,d=1)=>Number(v).toLocaleString('id-ID',{maximumFractionDigits:d,minimumFractionDigits:d});
 const fmt0=v=>Math.round(v).toLocaleString('id-ID');
@@ -298,6 +298,7 @@ function renderMealCard(){
   }else html=`<h2>► POLA MAKAN 3X</h2>`;
   html+=`<div style="margin-top:8px">${mp.slots.map(s=>`<div class="kv"><span>${hm(s.t)} · ${s.n}</span><b>±${fmt0(slotKcal(mp,s.k,E))} kkal</b></div>`).join('')}</div>
     <div class="note">Target hari ini ±${fmt0(E.target)} kkal, protein ±${E.protein} g. Detail menu di tab MAKAN.</div>`;
+  html+=`<div style="margin-top:12px">${FOODLOG.bars()}<button class="btn sm" data-fopen style="width:100%;margin-top:8px">+ CATAT MAKANAN</button></div>`;
   $('tMeal').innerHTML=html;
 }
 function slotKcal(mp,k,E){
@@ -444,6 +445,7 @@ function openWeigh(){go('prog');setTimeout(()=>$('pW').focus(),200)}
 
 /* ---------- render: MAKAN ---------- */
 function renderFood(){
+  FOODLOG.render();
   const E=energy(),w=latestWeight(),ram=isRamadan();
   $('fStats').innerHTML=[['Target',fmt0(E.target),'kkal/hari'],['Protein',E.protein,'gram'],['Defisit',fmt0(E.deficit),'kkal/hari']].map(([a,b,c])=>`<div class="stat"><div class="l">${a}</div><div class="v">${b}</div><div class="l">${c}</div></div>`).join('');
   $('fKv').innerHTML=[
@@ -472,7 +474,7 @@ function renderFood(){
     return`<div class="ex"><div class="row between"><div class="nm">${t}${esc(s.slot)}</div><b class="st">±${fmt0(Math.round(E.target*s.pct/10)*10)} kkal</b></div><div class="hw">${esc(it[1])}</div></div>`}).join('')+
     (Math.abs(scale-1)>0.05?`<div class="note">Contoh porsi disusun untuk ±1.900 kkal. Target Anda sekarang ±${fmt0(E.target)} kkal, jadi sesuaikan porsi nasi ${scale<1?'sedikit lebih kecil':'sedikit lebih besar'}.</div>`:'')+
     (ram?'<div class="note">Tips Ramadan: perbanyak air di malam hari, kurangi makanan asin dan gorengan saat sahur agar tidak cepat haus, dan jangan langsung tidur setelah sahur.</div>':'');
-  $('fFoods').innerHTML=FOODS.map(([g,list])=>`<details><summary>${esc(g)}</summary><div><table>${list.map(([a,b,c])=>`<tr><td>${esc(a)}<br><span class="tiny muted">${esc(b)}</span></td><td class="r">${c} kkal</td></tr>`).join('')}</table></div></details>`).join('');
+  $('fFoods').innerHTML=FOODS.map(([g,list])=>`<details><summary>${esc(g)}</summary><div><table>${list.map(([a,b,c,p])=>`<tr><td>${esc(a)}<br><span class="tiny muted">${esc(b)}</span></td><td class="r">${c} kkal<br><span class="tiny muted">${fmt0(p)} g protein</span></td></tr>`).join('')}</table></div></details>`).join('');
 }
 
 /* ---------- render: PROGRES ---------- */
@@ -711,7 +713,7 @@ function migrate(d){
   d.days=d.days||{};d.weights=d.weights||[];d.waist=d.waist||[];
   d.food=d.food||{mode:'if',start:'11:00'};d.ram=d.ram||{mode:'auto',start:RAMADAN_EST[0].start,end:RAMADAN_EST[0].end};
   d.city=d.city||'bandung';d.swimDay=d.swimDay===undefined?6:d.swimDay;d.hnp=d.hnp!==false;
-  d.timer=d.timer||{};d.loads=d.loads||{};if(d.fig3d===undefined)d.fig3d=true;
+  d.timer=d.timer||{};d.loads=d.loads||{};d.myFoods=d.myFoods||[];if(d.fig3d===undefined)d.fig3d=true;
   d.remind=Object.assign({on:false,work:true,workAt:'16:30',water:true,weigh:true},d.remind||{});
   return d;
 }
