@@ -73,9 +73,43 @@ function buildSteps(id,dose,fromSet){
 }
 
 /* ---------- bunyi, getar, layar tetap menyala ---------- */
-let AC=null, mute=false, lock=null;
+let AC=null, lock=null;
+/* mode suara: voice = suara + bip, beep = bip saja, off = senyap */
+const MODES=['voice','beep','off'], MODE_TXT={voice:'SUARA',beep:'BIP',off:'SENYAP'};
+let mode='voice';
+try{const m=localStorage.getItem('misi75_sound');if(MODES.includes(m))mode=m}catch(e){}
+function canSpeak(){
+  try{if(window.Android&&Android.canSpeak)return Android.canSpeak()}catch(e){}
+  if(window.Android||!window.speechSynthesis)return false;
+  const v=speechSynthesis.getVoices();
+  return !v.length||v.some(x=>/^(id|in)([-_]|$)/i.test(x.lang));
+}
+function hush(){
+  try{if(window.Android&&Android.stopSpeak){Android.stopSpeak();return}}catch(e){}
+  try{window.speechSynthesis&&speechSynthesis.cancel()}catch(e){}
+}
+function say(txt){
+  if(mode!=='voice'||!txt||!canSpeak())return false;
+  try{
+    if(window.Android&&Android.speak){Android.speak(txt);return true}
+    const u=new SpeechSynthesisUtterance(txt);u.lang='id-ID';u.rate=1.1;
+    const v=speechSynthesis.getVoices().find(x=>/^(id|in)([-_]|$)/i.test(x.lang));if(v)u.voice=v;
+    speechSynthesis.cancel();speechSynthesis.speak(u);return true;
+  }catch(e){return false}
+}
+const MOVING=['carry','tread','walkeasy','swim','breath','restpos'];
+/* kalimat yang diucapkan di awal tiap langkah */
+function phrase(id,s){
+  const low=s.label.toLowerCase().replace(',',''), side=(/(Tangan (?:kiri|kanan))/.exec(s.sub)||[])[1], rep=(/Rep (\d+)/.exec(s.sub)||[])[1];
+  if(s.kind==='prep')return 'Bersiap. '+EX[id].n.replace(/[→()]/g,' ')+'. Ambil posisi awal.';
+  if(s.kind==='rest')return 'Istirahat '+s.dur+' detik.';
+  if(s.kind==='switch')return low+'. '+s.sub+'.';
+  if(s.kind==='work'&&s.label!=='TAHAN')return (MOVING.includes(id)?'Mulai':'Tahan')+(/(SISI|KAKI) (KIRI|KANAN)/.test(s.sub)?', '+/(SISI|KAKI) (KIRI|KANAN)/.exec(s.sub)[0].toLowerCase():'');
+  if(s.kind==='move')return side?side+', '+low:rep+', '+low;
+  return low;
+}
 function beep(f,d){
-  if(mute||!AC)return;
+  if(mode==='off'||!AC)return;
   const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime;
   o.frequency.value=f;o.type='square';g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+d);
   o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);
@@ -113,7 +147,7 @@ function open(id,dose,key){
     <div class="grid3" style="margin-top:12px">
       <button class="btn alt" id="tmSkip">LEWATI ▶▶</button>
       <button class="btn" id="tmPause">JEDA</button>
-      <button class="btn alt" id="tmSound">${mute?'🔇':'🔊'}</button>
+      <button class="btn alt" id="tmSound">${MODE_TXT[mode]}</button>
     </div>
     <button class="btn alt hide" id="tmPlus" style="margin-top:10px">+15 DETIK</button>
   </div>`;
@@ -122,12 +156,16 @@ function open(id,dose,key){
   el('tmX').onclick=close;
   el('tmPause').onclick=()=>setPause(!T.paused);
   el('tmSkip').onclick=()=>next();
-  el('tmSound').onclick=()=>{mute=!mute;el('tmSound').textContent=mute?'🔇':'🔊'};
+  el('tmSound').onclick=()=>{
+    mode=MODES[(MODES.indexOf(mode)+1)%3];el('tmSound').textContent=MODE_TXT[mode];
+    try{localStorage.setItem('misi75_sound',mode)}catch(e){}
+    if(mode==='voice'){if(!say('Suara aktif'))toast('SUARA BELUM TERSEDIA','Pasang suara Bahasa Indonesia di setelan Text-to-speech HP. Sementara memakai bip.')}else hush();
+  };
   el('tmPlus').onclick=()=>{T.left+=15000;T.total+=15000;draw()};
   keepOn(true);next();
   T.iv=setInterval(tick,100);
 }
-function setPause(p){if(!T||T.i>=T.steps.length)return;T.paused=p;T.last=Date.now();el('tmPause').textContent=p?'LANJUT':'JEDA'}
+function setPause(p){if(!T||T.i>=T.steps.length)return;T.paused=p;T.last=Date.now();if(p)hush();el('tmPause').textContent=p?'LANJUT':'JEDA'}
 function tick(){
   if(!T||T.paused)return;
   const now=Date.now(),before=Math.ceil(T.left/1000);
@@ -135,7 +173,10 @@ function tick(){
   if(T.left<=0){next();return}
   const after=Math.ceil(T.left/1000),k=T.steps[T.i].kind;
   if(after!==before){
-    if(after<=3&&(k==='prep'||k==='rest'||k==='switch'||(k==='work'&&T.total>=8000)))beep(660,.08);
+    if(after<=3&&(k==='prep'||k==='rest'||k==='switch'||(k==='work'&&T.total>=8000))){if(!say(['','satu','dua','tiga'][after]))beep(660,.08)}
+    else if(k==='rest'&&after===10&&T.total>=20000)say('Sepuluh detik lagi. '+T.steps[T.i].sub.replace('/',' dari ').replace(' · ',', ').replace('rep','repetisi'));
+    else if(k==='work'&&T.total>=120000&&after===Math.round(T.total/2000))say('Sudah setengah jalan');
+    else if(k==='work'&&T.total>=120000&&after===60)say('Sisa satu menit');
     draw();
   }else el('tmBar').style.width=(100-100*T.left/T.total)+'%';
 }
@@ -150,6 +191,7 @@ function next(){
   const s=T.steps[T.i];
   T.left=T.total=s.dur*1000;T.last=Date.now();
   beep(s.kind==='work'?1040:s.kind==='rest'?440:780,s.kind==='rest'?.5:.18);
+  say(phrase(T.id,s));
   buzz(s.kind==='work'||s.kind==='rest'?250:90);
   draw();
 }
@@ -164,7 +206,7 @@ function draw(){
 }
 function finish(){
   clearInterval(T.iv);keepOn(false);
-  beep(1040,.15);setTimeout(()=>beep(1300,.4),180);buzz([200,100,300]);
+  beep(1040,.15);setTimeout(()=>beep(1300,.4),180);buzz([200,100,300]);say('Selesai. Kerja bagus!');
   el('tmLabel').textContent='SELESAI ✦';el('tmLabel').style.color='var(--gold)';
   el('tmNum').textContent='✓';el('tmSub').textContent='Semua set gerakan ini tuntas';
   el('tmNext').textContent='';el('tmBar').style.width='100%';
@@ -172,7 +214,7 @@ function finish(){
   el('tmPause').textContent='TUTUP';el('tmPause').onclick=close;
 }
 function close(){
-  if(!T)return;clearInterval(T.iv);keepOn(false);T=null;
+  if(!T)return;clearInterval(T.iv);keepOn(false);hush();T=null;
   const b=el('tmr');if(b)b.remove();
   if(!modalOpen())renderAll();
 }
@@ -181,5 +223,5 @@ document.addEventListener('click',e=>{
   if(b)open(b.dataset.timer,b.dataset.dose,b.dataset.key);
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&T)setPause(true)});
-window.TIMER={close,isOpen:()=>!!T,parseDose,buildSteps};
+window.TIMER={close,isOpen:()=>!!T,parseDose,buildSteps,phrase};
 })();

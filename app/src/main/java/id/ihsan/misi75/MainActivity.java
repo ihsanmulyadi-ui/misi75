@@ -7,12 +7,15 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.speech.tts.TextToSpeech;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
+
+import java.util.Locale;
 
 /**
  * Misi 75 — membungkus aplikasi HTML (folder assets) di dalam WebView.
@@ -21,6 +24,8 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
 
     private WebView web;
+    private TextToSpeech tts;
+    private volatile boolean ttsReady = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -28,6 +33,13 @@ public class MainActivity extends Activity {
         int bg = Color.parseColor("#1B1F2E");
         getWindow().setStatusBarColor(Color.parseColor("#0F1220"));
         getWindow().setNavigationBarColor(Color.parseColor("#0F1220"));
+
+        tts = new TextToSpeech(getApplicationContext(), status -> runOnUiThread(() -> {
+            if (status != TextToSpeech.SUCCESS || tts == null) return;
+            int r = tts.setLanguage(new Locale("id", "ID"));
+            ttsReady = r >= TextToSpeech.LANG_AVAILABLE;
+            tts.setSpeechRate(1.1f);
+        }));
 
         web = new WebView(this);
         web.setBackgroundColor(bg);
@@ -70,6 +82,11 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ttsReady = false;
+        if (tts != null) {
+            tts.shutdown();
+            tts = null;
+        }
         if (web != null) {
             web.destroy();
         }
@@ -78,6 +95,25 @@ public class MainActivity extends Activity {
 
     /** Fungsi kecil yang bisa dipanggil dari JavaScript lewat window.Android */
     private class Bridge {
+        @JavascriptInterface
+        public boolean canSpeak() {
+            return ttsReady;
+        }
+
+        @JavascriptInterface
+        public void speak(String text) {
+            runOnUiThread(() -> {
+                if (ttsReady && tts != null) tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "misi75");
+            });
+        }
+
+        @JavascriptInterface
+        public void stopSpeak() {
+            runOnUiThread(() -> {
+                if (tts != null) tts.stop();
+            });
+        }
+
         @JavascriptInterface
         public void keepOn(boolean on) {
             runOnUiThread(() -> {
