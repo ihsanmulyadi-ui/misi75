@@ -308,6 +308,7 @@ function exCard(id,d,keyPrefix){
   const e=EX[id],st=setsOf(id,d),n=setCount(st),done=(day(d).sets[keyPrefix+id]||[]);
   return`<div class="ex"><div class="row between"><div class="nm">${esc(e.n)}</div>${e.gear?`<span class="tiny muted">${esc(e.gear)}</span>`:''}</div>
     ${typeof figSVG==='function'?figSVG(id):''}<div class="st">${esc(st)}</div><div class="hw">${esc(e.how)}</div>${S.hnp?`<div class="hn">» ${esc(e.hnp)}</div>`:''}
+    ${n?`<button class="btn sm tm-go" data-timer="${id}" data-dose="${esc(st)}" data-key="${keyPrefix}">▶ TIMER PANDUAN</button>`:''}
     ${keyPrefix&&n?`<div class="sets">${Array.from({length:n},(_,i)=>`<button class="${done[i]?'on':''}" data-set="${keyPrefix+id}" data-i="${i}" data-n="${n}">${done[i]?'✓':'S'+(i+1)}</button>`).join('')}</div>`:''}</div>`;
 }
 function renderTrain(){
@@ -596,6 +597,7 @@ function migrate(d){
 
 /* ---------- tombol kembali Android ---------- */
 window.onAndroidBack=function(){
+  if(window.TIMER&&TIMER.isOpen()){TIMER.close();return true}
   if(modalOpen()){closeModal();return true}
   if(S&&tab!=='today'){go('today');return true}
   return false;
